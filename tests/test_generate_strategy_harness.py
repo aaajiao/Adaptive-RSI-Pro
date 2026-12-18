@@ -162,15 +162,15 @@ class DashboardSemanticsTest(unittest.TestCase):
         self.assertIn('str.format("{0} · WAITING\\nNo quality verdict"', self.source)
         self.assertIn('str.format("{0} · STALE\\nNeed fresh evidence"', self.source)
         self.assertIn(
-            '_headline + str.format("\\nWR edge {0,number,+#.2;-#.2}pp {1}\\n{2}"',
+            '_headline + str.format("\\nWR edge {0,number,+0.00;-0.00}pp {1}\\n{2}"',
             self.source,
         )
         self.assertIn(
-            'str.format("Avg edge {0,number,+#.2;-#.2}% {1}"',
+            'str.format("Avg edge {0,number,+0.00;-0.00}% {1}"',
             self.source,
         )
         self.assertIn(
-            'str.format("FILTER OFF · ALL ALLOWED\\nWR edge {0,number,+#.2;-#.2}pp\\nAvg edge {1,number,+#.2;-#.2}%"',
+            'str.format("FILTER OFF · ALL ALLOWED\\nWR edge {0,number,+0.00;-0.00}pp\\nAvg edge {1,number,+0.00;-0.00}%"',
             self.source,
         )
         self.assertNotIn("UNPROVEN POLICY", self.source)
@@ -179,12 +179,12 @@ class DashboardSemanticsTest(unittest.TestCase):
 
     def test_full_dashboard_uses_semantic_multiline_cells(self) -> None:
         self.assertIn("signal_full_panel_display", self.source)
-        self.assertIn('str.format("Z {0,number,+#.2;-#.2}σ\\nHistory {1}"', self.source)
+        self.assertIn('str.format("Z {0,number,+0.00;-0.00}σ\\nHistory {1}"', self.source)
         self.assertIn('trend_context + "\\n" + weekly_rsi_display + "\\n" + volume_context', self.source)
         self.assertIn('gate_title + "\\n" + gate_label + "\\n" + f_stats_sample_text(gate_stats, gate_target)', self.source)
         self.assertIn('gate_display := f_stats_direct_readout(gate_stats, gate_is_buy, gate_target)', self.source)
         self.assertIn('stats_title + str.format("\\nOutcome +{0} bars\\n{1} · {2}"', self.source)
-        self.assertIn('"Avg edge min {0,number,+#.1;-#.1}%\\nBUY WR', self.source)
+        self.assertIn('"Avg edge min {0,number,+0.0;-0.0}%\\nBUY WR', self.source)
         self.assertIn('"Divergence"', self.source)
         self.assertIn("Pivot {2} · Max gap {3} bars", self.source)
         self.assertIn("Allowed {1}–{2} bars", self.source)
@@ -257,7 +257,7 @@ class DashboardSemanticsTest(unittest.TestCase):
         self.assertIn('? "Type fallback" : ""', self.source)
 
     def test_adaptive_stale_is_unproven_but_fixed_preserves_legacy_verdict(self) -> None:
-        self.assertIn('str.format("n={0} · eff {1,number,#.1}<5⏳"', self.source)
+        self.assertIn('str.format("n={0} · eff {1,number,0.0}<5⏳"', self.source)
         self.assertIn("else if not _has_enough_samples", self.source)
         self.assertIn('"{0} · STALE\\nNeed fresh evidence"', self.source)
         self.assertIn("not f_stats_has_verdict_samples(_stats, _target)", self.source)
@@ -461,12 +461,12 @@ class GenerationContentTest(unittest.TestCase):
         body = match.group("body")
         self.assertNotIn("All raw signals allowed", body)
         self.assertIn(
-            'str.format("RAW · GATE IGNORED\\nWR edge {0,number,+#.2;-#.2}pp\\nAvg edge {1,number,+#.2;-#.2}%"',
+            'str.format("RAW · GATE IGNORED\\nWR edge {0,number,+0.00;-0.00}pp\\nAvg edge {1,number,+0.00;-0.00}%"',
             body,
         )
         self.assertIn('"RAW · GATE IGNORED\\nNo usable estimate"', body)
         self.assertIn(
-            'str.format("RAW · GATE IGNORED\\nWR {0,number,#.2}% · no gate"',
+            'str.format("RAW · GATE IGNORED\\nWR {0,number,0.00}% · no gate"',
             body,
         )
         # Only the mature Edge branch needs three lines. The no-estimate and
@@ -485,19 +485,19 @@ class GenerationContentTest(unittest.TestCase):
         self.assertIsNotNone(match)
         body = match.group("body")
         self.assertIn(
-            '_headline + str.format("\\nWR edge {0,number,+#.2;-#.2}pp {1}\\n{2}"',
+            '_headline + str.format("\\nWR edge {0,number,+0.00;-0.00}pp {1}\\n{2}"',
             body,
         )
         self.assertIn(
-            'str.format("FILTER OFF · ALL ALLOWED\\nWR edge {0,number,+#.2;-#.2}pp\\nAvg edge {1,number,+#.2;-#.2}%"',
+            'str.format("FILTER OFF · ALL ALLOWED\\nWR edge {0,number,+0.00;-0.00}pp\\nAvg edge {1,number,+0.00;-0.00}%"',
             body,
         )
         self.assertIn(
-            'str.format("FILTER OFF · ALL ALLOWED\\nWR {0,number,#.2}% · no gate"',
+            'str.format("FILTER OFF · ALL ALLOWED\\nWR {0,number,0.00}% · no gate"',
             body,
         )
         self.assertIn(
-            '_headline + str.format("\\nWR {0,number,#.2}% {1} {2,number,#.2}% {3}"',
+            '_headline + str.format("\\nWR {0,number,0.00}% {1} {2,number,0.00}% {3}"',
             body,
         )
         self.assertIn('"STATS OFF · ALL ALLOWED\\nNo quality verdict"', body)

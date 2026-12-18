@@ -1,4 +1,4 @@
-// Adaptive RSI Pro v7.7 - complete-context evidence + execution-aligned alerts
+// Adaptive RSI Pro v7.8 - true-decimal readouts + MCP-readable data-window state
 // MIT License - https://github.com/aaajiao/Adaptive-RSI-Pro
 //
 // 信号图例 / Signal Legend:
@@ -11,7 +11,7 @@
 //@version=6
 indicator("Adaptive RSI Pro", shorttitle="ARSI Pro", overlay=false, precision=2, max_lines_count=100, max_labels_count=100, max_bars_back=4500)
 
-SCRIPT_VERSION = "7.7"
+SCRIPT_VERSION = "7.8"
 // This is a budget of LOWER-TIMEFRAME bars, not chart bars.
 // 小周期K线预算；主图覆盖随周期比例与数据缺口变化。
 MAX_REQUEST_BARS = 100000
@@ -633,7 +633,7 @@ f_stats_has_verdict_samples(SignalStats _stats, int _target) =>
 // Sample labels always show the target actually used by the gate, so Adaptive cannot look fixed at 20.
 f_stats_sample_text(SignalStats _stats, int _target) =>
     _n = _stats.get_lifetime_count()
-    _n >= _target ? (stats_sample_policy == "Fixed (Legacy)" ? (_stats.get_count() >= 5 ? str.format("n={0}", _n) : str.format("n={0} · stale", _n)) : _stats.get_count() >= 5 ? str.format("n={0} · target {1}", _n, _target) : str.format("n={0} · eff {1,number,#.1}<5⏳", _n, _stats.get_count())) : str.format("n={0}/{1}⏳", _n, _target)
+    _n >= _target ? (stats_sample_policy == "Fixed (Legacy)" ? (_stats.get_count() >= 5 ? str.format("n={0}", _n) : str.format("n={0} · stale", _n)) : _stats.get_count() >= 5 ? str.format("n={0} · target {1}", _n, _target) : str.format("n={0} · eff {1,number,0.0}<5⏳", _n, _stats.get_count())) : str.format("n={0}/{1}⏳", _n, _target)
 
 // 无择时优势提示只读取达到自身真实目标且有效权重仍≥5的成熟桶：至少2个，且全部胜率优势<0、收益优势≤0。
 // 未成熟或已陈旧桶仍是“无结论”，不能据此发布方向级警告；该提示只描述已加载历史，不推断具体市场制度。
@@ -1217,9 +1217,9 @@ f_stats_direct_readout(SignalStats _stats, bool _is_buy, int _target) =>
             "FILTER OFF · ALL ALLOWED\nNo usable estimate"
         else if _edge_mode
             _wr_edge = _display_wr - f_stats_baseline_rate(_is_buy)
-            str.format("FILTER OFF · ALL ALLOWED\nWR edge {0,number,+#.2;-#.2}pp\nAvg edge {1,number,+#.2;-#.2}%", _wr_edge, _payoff_edge)
+            str.format("FILTER OFF · ALL ALLOWED\nWR edge {0,number,+0.00;-0.00}pp\nAvg edge {1,number,+0.00;-0.00}%", _wr_edge, _payoff_edge)
         else
-            str.format("FILTER OFF · ALL ALLOWED\nWR {0,number,#.2}% · no gate", _display_wr)
+            str.format("FILTER OFF · ALL ALLOWED\nWR {0,number,0.00}% · no gate", _display_wr)
     else if not _has_enough_samples
         _lifetime_n < _target ? str.format("{0} · WAITING\nNo quality verdict", _gate_pass ? "ALLOW" : "BLOCK") : str.format("{0} · STALE\nNeed fresh evidence", _gate_pass ? "ALLOW" : "BLOCK")
     else
@@ -1229,10 +1229,10 @@ f_stats_direct_readout(SignalStats _stats, bool _is_buy, int _target) =>
         _headline = str.format("{0} · {1}", _gate_pass ? "PASS" : "BLOCK", _edge_mode ? _logic : "ABS WR")
         if _edge_mode
             _wr_edge = _display_wr - f_stats_baseline_rate(_is_buy)
-            _avg_path = _payoff_active ? str.format("Avg edge {0,number,+#.2;-#.2}% {1}", _payoff_edge, _payoff_pass ? "✓" : "✗") : str.format("Avg edge {0,number,+#.2;-#.2}% · info", _payoff_edge)
-            _headline + str.format("\nWR edge {0,number,+#.2;-#.2}pp {1}\n{2}", _wr_edge, _wr_pass ? "✓" : "✗", _avg_path)
+            _avg_path = _payoff_active ? str.format("Avg edge {0,number,+0.00;-0.00}% {1}", _payoff_edge, _payoff_pass ? "✓" : "✗") : str.format("Avg edge {0,number,+0.00;-0.00}% · info", _payoff_edge)
+            _headline + str.format("\nWR edge {0,number,+0.00;-0.00}pp {1}\n{2}", _wr_edge, _wr_pass ? "✓" : "✗", _avg_path)
         else
-            _headline + str.format("\nWR {0,number,#.2}% {1} {2,number,#.2}% {3}", _display_wr, _wr_pass ? "≥" : "<", _required_wr, _wr_pass ? "✓" : "✗")
+            _headline + str.format("\nWR {0,number,0.00}% {1} {2,number,0.00}% {3}", _display_wr, _wr_pass ? "≥" : "<", _required_wr, _wr_pass ? "✓" : "✗")
 
 // 一个 cell 只能使用一种文字颜色；成熟桶保持白色，避免 OR 模式下失败路径的 ✗ 被整体 PASS 绿色误导。
 // A cell has one text color, so mature buckets stay white: an OR-pass must not paint its failed path and ✗ green.
@@ -1504,7 +1504,7 @@ if show_dashboard
         if dashboard_mode == "Mobile"
             // Row 1: RSI
             table.cell(dashboard, 0, row, "RSI", text_color=color.gray, text_size=txt_size_body, bgcolor=color.new(#2962FF, dashboard_transparency))
-            table.cell(dashboard, 1, row, str.tostring(rsi, "#.1"), text_color=color_rsi, text_size=txt_size_body, bgcolor=color.new(#2962FF, dashboard_transparency))
+            table.cell(dashboard, 1, row, str.tostring(rsi, "0.0"), text_color=color_rsi, text_size=txt_size_body, bgcolor=color.new(#2962FF, dashboard_transparency))
             row += 1
 
             // Row 2: Signal（使用通用变量）
@@ -1522,7 +1522,7 @@ if show_dashboard
             table.cell(dashboard, 1, row, str.tostring(rsi, "#.0"), text_color=color_rsi, text_size=txt_size_title, bgcolor=color.new(#2962FF, dashboard_transparency))
             row += 1
 
-            position_display = str.format("Z {0,number,+#.2;-#.2}σ\nHistory {1}", rsi_zscore, hist_rank_text)
+            position_display = str.format("Z {0,number,+0.00;-0.00}σ\nHistory {1}", rsi_zscore, hist_rank_text)
             table.cell(dashboard, 0, row, "RSI Position", text_color=color.gray, text_size=txt_size_body)
             table.cell(dashboard, 1, row, position_display, text_color=status_display_color, text_size=txt_size_body)
             row += 1
@@ -1577,7 +1577,7 @@ if show_dashboard
             // @harness: dashboard-rows
             weekly_rsi_display = na(weekly_rsi) ? "W-RSI --" : str.format("W-RSI {0,number,#}", weekly_rsi)
             trend_context = not weekly_data_ready ? "Weekly context unavailable" : not enable_trend_protection ? "Trend: Off" : trend_allows_buy and trend_allows_sell ? str.format("Trend {0}: Both allowed", protection_level) : trend_allows_buy ? str.format("Trend {0}: BUY only", protection_level) : trend_allows_sell ? str.format("Trend {0}: SELL only", protection_level) : str.format("Trend {0}: Both blocked", protection_level)
-            volume_context = not enable_volume_scoring ? "Volume: score off" : volume_surge ? str.format("Volume: Surge ({0,number,#.1}×)", volume_ratio) : volume_low ? str.format("Volume: Low ({0,number,#.1}×)", volume_ratio) : str.format("Volume: Normal ({0,number,#.1}×)", volume_ratio)
+            volume_context = not enable_volume_scoring ? "Volume: score off" : volume_surge ? str.format("Volume: Surge ({0,number,0.0}×)", volume_ratio) : volume_low ? str.format("Volume: Low ({0,number,0.0}×)", volume_ratio) : str.format("Volume: Normal ({0,number,0.0}×)", volume_ratio)
             context_color = not weekly_data_ready ? color.yellow : not enable_trend_protection or trend_allows_buy and trend_allows_sell ? color.white : trend_allows_buy or trend_allows_sell ? color.yellow : color.red
             table.cell(dashboard, 0, row, "Market Context", text_color=color.gray, text_size=txt_size_body)
             table.cell(dashboard, 1, row, trend_context + "\n" + weekly_rsi_display + "\n" + volume_context, text_color=context_color, text_size=txt_size_body)
@@ -1596,7 +1596,7 @@ if show_dashboard
 
             // Normal Signal 行
             normal_mode_display = normal_signal_mode == "Smart" ? "[Smart]" : normal_signal_mode == "On" ? "[On]" : "[Off]"
-            normal_status = normal_signal_mode == "Off" ? "Off" : show_normal_signals ? str.format("Active\nThreshold ±{0,number,#.2}σ", normal_threshold) : str.format("Paused by weekly trend\nThreshold ±{0,number,#.2}σ", normal_threshold)
+            normal_status = normal_signal_mode == "Off" ? "Off" : show_normal_signals ? str.format("Active\nThreshold ±{0,number,0.00}σ", normal_threshold) : str.format("Paused by weekly trend\nThreshold ±{0,number,0.00}σ", normal_threshold)
             normal_color = normal_signal_mode == "Off" ? color.gray : show_normal_signals ? color.white : color.new(color.gray, 50)
             table.cell(dashboard, 0, row, str.format("Normal Signals {0}", normal_mode_display), text_color=color.gray, text_size=txt_size_body)
             table.cell(dashboard, 1, row, normal_status, text_color=normal_color, text_size=txt_size_body)
@@ -1623,7 +1623,7 @@ if show_dashboard
                     stats_gate_label = not enable_stats_filter ? "Filter off" : stats_gate_mode == "Edge vs Baseline" ? (stats_payoff_mode == "Off" ? "WR only" : stats_logic) : "Absolute WR"
                     stats_policy_label = stats_sample_policy == "Fixed (Legacy)" ? str.format("Fixed target n {0}", stats_min_samples) : not stats_independent_samples ? str.format("Adaptive guard n {0}", stats_min_samples) : str.format("Adaptive n {0}–{1}", f_stats_adaptive_target_low(), f_stats_adaptive_target_high())
                     stats_title_display = stats_title + str.format("\nOutcome +{0} bars\n{1} · {2}", stats_forward_bars, stats_gate_label, stats_policy_label)
-                    stats_header = stats_gate_mode == "Edge vs Baseline" ? (stats_payoff_mode == "Off" ? str.format("BUY WR {0,number,#.2}→{1,number,#.2}%\nSELL WR {2,number,#.2}→{3,number,#.2}%", f_stats_baseline_rate(true), f_stats_required_winrate(true), f_stats_baseline_rate(false), f_stats_required_winrate(false)) : str.format("Avg edge min {0,number,+#.1;-#.1}%\nBUY WR {1,number,#.2}→{2,number,#.2}%\nSELL WR {3,number,#.2}→{4,number,#.2}%", stats_min_payoff_edge, f_stats_baseline_rate(true), f_stats_required_winrate(true), f_stats_baseline_rate(false), f_stats_required_winrate(false))) : str.format("Minimum WR {0,number,#.2}%", stats_min_winrate)
+                    stats_header = stats_gate_mode == "Edge vs Baseline" ? (stats_payoff_mode == "Off" ? str.format("BUY WR {0,number,0.00}→{1,number,0.00}%\nSELL WR {2,number,0.00}→{3,number,0.00}%", f_stats_baseline_rate(true), f_stats_required_winrate(true), f_stats_baseline_rate(false), f_stats_required_winrate(false)) : str.format("Avg edge min {0,number,+0.0;-0.0}%\nBUY WR {1,number,0.00}→{2,number,0.00}%\nSELL WR {3,number,0.00}→{4,number,0.00}%", stats_min_payoff_edge, f_stats_baseline_rate(true), f_stats_required_winrate(true), f_stats_baseline_rate(false), f_stats_required_winrate(false))) : str.format("Minimum WR {0,number,0.00}%", stats_min_winrate)
                     table.cell(dashboard, 0, row, stats_title_display, text_color=color.gray, text_size=txt_size_body)
                     table.cell(dashboard, 1, row, stats_header, text_color=color.gray, text_size=txt_size_body)
                     row += 1
@@ -1911,10 +1911,10 @@ if enable_smart_alert and barstate.isrealtime
             msg := msg + "⚡实时背离 "
 
         zscore_pct = f_zscore_to_percentile(rsi_zscore)
-        msg := msg + str.format("| RSI:{0,number,#.1} Z:{1,number,#.2}σ (≈P{2,number,#}) [Score {3}]{4}", rsi, rsi_zscore, zscore_pct, buy_quality_grade, buy_alert_filter_status)
+        msg := msg + str.format("| RSI:{0,number,0.0} Z:{1,number,0.00}σ (≈P{2,number,#}) [Score {3}]{4}", rsi, rsi_zscore, zscore_pct, buy_quality_grade, buy_alert_filter_status)
 
         if include_risk_in_alerts
-            msg := msg + str.format(" | SL:-{0,number,#.1}% TP:+{1,number,#.1}%", buy_sl_pct, buy_tp_pct)
+            msg := msg + str.format(" | SL:-{0,number,0.0}% TP:+{1,number,0.0}%", buy_sl_pct, buy_tp_pct)
 
         if alert_format == "JSON"
             msg := f_alert_snapshot_json(true, current_buy_level, buy_quality_grade, buy_alert_stats, buy_alert_target, buy_alert_source)
@@ -1935,12 +1935,32 @@ if enable_smart_alert and barstate.isrealtime
             msg := msg + "⚡实时背离 "
 
         zscore_pct = f_zscore_to_percentile(rsi_zscore)
-        msg := msg + str.format("| RSI:{0,number,#.1} Z:{1,number,#.2}σ (≈P{2,number,#}) [Score {3}]{4}", rsi, rsi_zscore, zscore_pct, sell_quality_grade, sell_alert_filter_status)
+        msg := msg + str.format("| RSI:{0,number,0.0} Z:{1,number,0.00}σ (≈P{2,number,#}) [Score {3}]{4}", rsi, rsi_zscore, zscore_pct, sell_quality_grade, sell_alert_filter_status)
 
         if include_risk_in_alerts
-            msg := msg + str.format(" | SL:+{0,number,#.1}% TP:-{1,number,#.1}%", sell_sl_pct, sell_tp_pct)
+            msg := msg + str.format(" | SL:+{0,number,0.0}% TP:-{1,number,0.0}%", sell_sl_pct, sell_tp_pct)
 
         if alert_format == "JSON"
             msg := f_alert_snapshot_json(false, current_sell_level, sell_quality_grade, sell_alert_stats, sell_alert_target, sell_alert_source)
         alert(msg, alert.freq_all)
         sell_alert_level_sent := current_sell_level
+
+// ────────────────────────────────────────
+// DATA WINDOW STATE (MCP-READABLE)
+// ────────────────────────────────────────
+
+// Tables, labels and alert text are invisible to plot-only readers such as the
+// TradingView MCP run-pine-indicator tool. Expose existing numeric state as
+// data-window-only plots: nothing is drawn, no value is recomputed, and these
+// calls stay after every earlier plot so existing plot ids do not shift.
+// 表格、标签与警报文字无法被只读 plot 的工具（如 TradingView MCP）读取；
+// 这里把已有数值状态以仅数据窗口的 plot 暴露，图上不画任何东西，也不重算；
+// 放在全部既有 plot 之后，保证原有 plot 编号不变。
+// Setup score encoding / 形态评分编码: A=4, B=3, C=2, D=1, otherwise na.
+f_grade_score_value(string _grade) =>
+    _grade == "A" ? 4 : _grade == "B" ? 3 : _grade == "C" ? 2 : _grade == "D" ? 1 : na
+
+plot(rsi_zscore, title="RSI Z-Score / RSI Z值", display=display.data_window, editable=false)
+plot(f_grade_score_value(buy_quality_grade), title="Buy Setup Score A=4…D=1 / 买侧形态评分", display=display.data_window, editable=false)
+plot(f_grade_score_value(sell_quality_grade), title="Sell Setup Score A=4…D=1 / 卖侧形态评分", display=display.data_window, editable=false)
+plot(f_zscore_to_percentile(rsi_zscore), title="Z≈Percentile / Z值近似百分位", display=display.data_window, editable=false)

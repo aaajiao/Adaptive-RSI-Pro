@@ -2,7 +2,7 @@
 
 > Guidelines for AI agents working on this TradingView Pine Script v6 project.
 
-**Updated**: 2026-09-05 | **Version**: v7.7 | **Branch**: main
+**Updated**: 2026-12-18 | **Version**: v7.8 | **Branch**: main
 
 ## Quick Reference
 
@@ -34,6 +34,7 @@ RSI_stock/
 ├── tests/
 │   ├── test_alert_contract.py
 │   ├── test_data_context.py
+│   ├── test_data_window_state.py
 │   ├── test_generate_strategy_harness.py
 │   ├── test_harness_execution.py
 │   └── test_pine_linter.py
@@ -43,6 +44,29 @@ RSI_stock/
 ## Current Architecture
 
 ### Production indicator
+
+#### v7.8 readable state (display only)
+
+v7.8 changes no calculation, signal, alert trigger, input, or existing plot.
+
+- **True decimals.** Pine number formats treat only `0` and `#` as digit
+  placeholders: `#.1` rounds to an integer and prints a literal `.1`. Use
+  `0.0` / `0.00` / `+0.00;-0.00` (one, two, signed two decimals) and `#` for
+  integers. `tests/test_data_window_state.py` rejects any other fractional
+  pattern in the indicator, harness and generator.
+- **Data-window plots.** Tables, labels and alert text are invisible to
+  plot-only readers such as the TradingView MCP `run-pine-indicator` tool.
+  Four `display=display.data_window, editable=false` plots are appended after
+  every earlier output call: `rsi_zscore`, buy/sell setup-score bands via
+  `f_grade_score_value()` (`A=4 B=3 C=2 D=1`, else `na`; distinct from the
+  index→letter `f_grade_value()`), and `f_zscore_to_percentile(rsi_zscore)`.
+  New readable state goes after them too, so existing plot ids never move.
+  The alert `✓`/`⏳` mark is not plotted: it is local to realtime alert
+  construction and the gate has no single per-direction global value.
+- **Plot budget.** Output calls: 12 `plot` + 18 `plotshape` + 2 `bgcolor` +
+  6 `fill` = 38 before v7.8, 42 after (45 counting the 3 `hline`s as a
+  conservative bound); all colors are input/const so each costs one. The
+  Pine limit is 64.
 
 #### v7.7 execution and evidence integrity (current contract)
 
@@ -369,7 +393,7 @@ display-only availability handling, and claims of full legacy stream parity.
   `Strategy Stats`. Time/date exits name the real exit action. Entry snapshots
   retain the requested-versus-resolved evidence contracts described below.
 - Order comments distinguish ENTRY, REVERSE, RAW EXIT, FILTERED EXIT, ATR EXIT,
-  Time Exit, Evaluation End. Order `alert_message` begins `ARSI_STRATEGY|v=7.7` and
+  Time Exit, Evaluation End. Order `alert_message` begins `ARSI_STRATEGY|v=7.8` and
   includes event/symbol/TF/order bar/time/direction/reference close/mode/exit
   policy. This is an order reference, not a fill; actual fill price/time must
   come from order-fill placeholders, exported emulator trades or broker data.
@@ -459,13 +483,14 @@ Line starts are navigation hints; search the named function or section after edi
 | Stats filter | `adaptive_rsi.pine:1119` | Requested/resolved evidence, data-gated outputs and conflict |
 | Dashboard | `adaptive_rsi.pine:1438` | Data Context, action readout and exact ranking evidence |
 | Alerts | `adaptive_rsi.pine:1736` | JSON snapshots, bar-identity reset, upgrade dedupe/conflicts |
+| Data-window plots | `adaptive_rsi.pine:1949` | MCP-readable state; append-only after all earlier plots |
 | Harness inputs | `adaptive_rsi_strategy_harness.pine:89` | Side/mode/exit policy/risk and dates |
 | Harness dates and side | `adaptive_rsi_strategy_harness.pine:114` | Direction wiring and evaluation interval |
 | Harness requested evidence | `adaptive_rsi_strategy_harness.pine:1201` | Requested bucket and target helpers |
 | Harness action planner | `adaptive_rsi_strategy_harness.pine:1518` | Independent entries, exits, reversals, date/time actions |
 | Harness evidence snapshot | `adaptive_rsi_strategy_harness.pine:1589` | Entry/exit-specific source/sample/readout/color |
 | Harness dashboard rows | `adaptive_rsi_strategy_harness.pine:1787` | Backtest, Tester View, Strategy Stats, Trade Results |
-| Harness strategy logic | `adaptive_rsi_strategy_harness.pine:2194` | Exclusive market action and entry-bound ATR brackets |
+| Harness strategy logic | `adaptive_rsi_strategy_harness.pine:2214` | Exclusive market action and entry-bound ATR brackets |
 | Generator anchors | `tools/generate_strategy_harness.py` | Anchor names, harness-owned snippets, `--check` mode |
 | Tooling tests | `tests/` | Generator/anchor, signal integrity, alert and linter checks |
 

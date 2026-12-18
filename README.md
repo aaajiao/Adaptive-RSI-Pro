@@ -7,7 +7,7 @@
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Pine Script Lint](https://github.com/aaajiao/Adaptive-RSI-Pro/actions/workflows/pine-lint.yml/badge.svg)](https://github.com/aaajiao/Adaptive-RSI-Pro/actions/workflows/pine-lint.yml)
 
-**Pine Script v6** | **v7.7**
+**Pine Script v6** | **v7.8**
 
 An RSI that adapts its overbought/oversold thresholds to each asset's own statistics, scores every signal, tracks how those signals performed in loaded history, and gates alerts with configurable sample and quality rules.
 
@@ -19,6 +19,7 @@ An RSI that adapts its overbought/oversold thresholds to each asset's own statis
 - [Quick Start](#quick-start)
 - [Reading the Dashboard](#reading-the-dashboard)
   - [Reading the Ranking Leaderboard](#reading-the-ranking-leaderboard)
+  - [Data Window values](#data-window-values)
 - [Signals & Legend](#signals--legend)
 - [Alerts](#alerts)
 - [The Stats Engine & Gate](#the-stats-engine--gate)
@@ -295,6 +296,21 @@ The summary describes only the loaded historical buckets that met those conditio
 
 `Signal Type` aggregates type × direction and uses three left-cell lines such as `🔥 EXT` / `BUY` / `n=18 · target 14`. `Grade` aggregates direction × setup-score and uses `BUY` / `[Score A]` / `n=15 · target 12` under the header `SETUP SCORE STATS`. Ranking is the full type × score × direction view and uses `🔥 EXT` / `BUY [Score A]` / the sample label. Each mode computes its target from its own four-peer scope, and all three use the same decision-first, three-line ready Edge readout. Direct waiting and stale verdicts remain two lines; an exact Ranking wait uses three lines so its Type-parent source and progress remain readable. Under `Adaptive`, a stale `Signal Type` or `Grade` row shows `n=18 · eff 3.7<5⏳` and no quality verdict; under `Fixed (Legacy)` it retains the old `n=28 · stale` behavior. Ranking continues to hide rows below effective weight 5.
 
+### Data Window values
+
+Plot-only readers — the chart's Data Window, or tools such as the TradingView MCP `run-pine-indicator` call — receive plot values but not the dashboard table, labels, or alert text. v7.8 exposes four existing numbers as **data-window-only plots**. They draw nothing on the chart, cannot be edited in the Style tab, and are appended after every earlier plot, so existing plot IDs and their order are unchanged.
+
+| Data Window title | Value | Encoding |
+|-------------------|-------|----------|
+| `RSI Z-Score / RSI Z值` | The alert's `Z:` value and the dashboard's `RSI Position` Z (`rsi_zscore`) | Unrounded σ |
+| `Buy Setup Score A=4…D=1 / 买侧形态评分` | Buy-side setup-score band (`buy_quality_grade`) | `A=4`, `B=3`, `C=2`, `D=1`; `na` without a band |
+| `Sell Setup Score A=4…D=1 / 卖侧形态评分` | Sell-side setup-score band (`sell_quality_grade`) | `A=4`, `B=3`, `C=2`, `D=1`; `na` without a band |
+| `Z≈Percentile / Z值近似百分位` | The alert's `≈P` value (`f_zscore_to_percentile(rsi_zscore)`) | Stepped normal approximation, 0.1–99.9 |
+
+- The setup-score values are evaluated on **every bar** as the band a buy or sell signal would carry on that bar. They are not a signal flag, a stats verdict, or permission to trade; read events from the signal plots. The production score always resolves to a band, so `na` does not occur in practice.
+- `Z≈Percentile` is the normal-curve approximation used by alerts, not the empirical `History` rank interval shown in `RSI Position`.
+- The alert's gate mark (`✓`/`⏳`) is **not** exposed. It exists only while a realtime alert message is built, and the stats gate is evaluated per signal type, so there is no single per-direction allow/block value to plot.
+
 ---
 
 ## Signals & Legend
@@ -385,8 +401,8 @@ One aggregated alert covers all signal types. Create it once with **Any alert() 
 ### Message anatomy
 
 ```text
-AAPL: 🟢 BUY → 🌟MTF共振 | RSI:25.3 Z:-2.1σ (≈P2) [Score A] ✓
-AAPL: 🔴 SELL → ❄️极端 | RSI:78.5 Z:2.3σ (≈P98) [Score B] ✓
+AAPL: 🟢 BUY → 🌟MTF共振 | RSI:25.3 Z:-2.10σ (≈P2) [Score A] ✓
+AAPL: 🔴 SELL → ❄️极端 | RSI:78.5 Z:2.30σ (≈P98) [Score B] ✓
 ```
 
 - **Direction**: `🟢 BUY` / `🔴 SELL`
@@ -397,7 +413,7 @@ AAPL: 🔴 SELL → ❄️极端 | RSI:78.5 Z:2.3σ (≈P98) [Score B] ✓
 With `Include Risk Hints in Alerts` enabled:
 
 ```text
-AAPL: 🟢 BUY → 🔥极端 ⚡实时背离 | RSI:25.3 Z:-2.1σ (≈P2) [Score A] ✓ | SL:-1.5% TP:+3.0%
+AAPL: 🟢 BUY → 🔥极端 ⚡实时背离 | RSI:25.3 Z:-2.10σ (≈P2) [Score A] ✓ | SL:-1.5% TP:+3.0%
 ```
 
 ### Risk hints
@@ -567,7 +583,7 @@ Export the Strategy Tester's trade list and the broker or paper-account fills as
 
 Match records in this order: signal `event_id` and timestamp → submitted order/reference → actual fill time, price, quantity, fees → closing fill and reason → net closed-trade result. Record missed signals, rejected orders, latency, slippage, partial fills, and unclosed positions rather than silently dropping them. Recompute live win rate from matched closed positions under one consistent rule; do not count indicator samples or alert upgrades as independent trades.
 
-Harness order comments identify `ENTRY`, `REVERSE`, `RAW EXIT`, `FILTERED EXIT`, or `ATR EXIT` with a direction, plus `Time Exit` and `Evaluation End`. Its order `alert_message` begins `ARSI_STRATEGY|v=7.7` and carries order-event context, including direction, signal bar/time, reference close, mode, and exit policy. This payload records an order reference, **not the eventual fill**; use TradingView order-fill placeholders or the exported trade list for emulator fills, and the broker ledger for real fills.
+Harness order comments identify `ENTRY`, `REVERSE`, `RAW EXIT`, `FILTERED EXIT`, or `ATR EXIT` with a direction, plus `Time Exit` and `Evaluation End`. Its order `alert_message` begins `ARSI_STRATEGY|v=7.8` and carries order-event context, including direction, signal bar/time, reference close, mode, and exit policy. This payload records an order reference, **not the eventual fill**; use TradingView order-fill placeholders or the exported trade list for emulator fills, and the broker ledger for real fills.
 
 The harness also inherits the indicator's `alert()` stream, including `Alert Format = Text | JSON`. That stream describes **production signal decisions** only: it does not follow harness `Backtest Mode`, `Trade Side`, evaluation dates, or the exit action planner. It is not an order instruction or proof that the harness acted. For strategy actions, use **order-fill alerts** with `{{strategy.order.alert_message}}` plus the appropriate fill placeholders, or the Strategy Tester trade export. Keep production signal alerts and strategy fills as separate records.
 

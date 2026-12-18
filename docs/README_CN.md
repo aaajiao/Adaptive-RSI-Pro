@@ -7,7 +7,7 @@
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Pine Script Lint](https://github.com/aaajiao/Adaptive-RSI-Pro/actions/workflows/pine-lint.yml/badge.svg)](https://github.com/aaajiao/Adaptive-RSI-Pro/actions/workflows/pine-lint.yml)
 
-**Pine Script v6** | **v7.7**
+**Pine Script v6** | **v7.8**
 
 一个把超买/超卖阈值适配到每只资产自身统计分布的 RSI：给每个信号打分，跟踪它们在已加载历史中的表现，再按可配置的样本与质量规则门控警报。
 
@@ -19,6 +19,7 @@
 - [快速上手](#快速上手)
 - [读懂仪表盘](#读懂仪表盘)
   - [读懂 Ranking 排行榜](#读懂-ranking-排行榜)
+  - [数据窗口数值](#数据窗口数值)
 - [信号与图例](#信号与图例)
 - [警报](#警报)
 - [统计引擎与门槛](#统计引擎与门槛)
@@ -294,6 +295,21 @@ Edge Summary     BUY + SELL: no supported edge
 
 `Signal Type` 聚合类型 × 方向，左格三行可为 `🔥 EXT` / `BUY` / `n=18 · target 14`。`Grade` 聚合方向 × setup-score，左格为 `BUY` / `[Score A]` / `n=15 · target 12`，表头为 `SETUP SCORE STATS`。Ranking 是类型 × score × 方向的完整视图，左格为 `🔥 EXT` / `BUY [Score A]` / 样本标签。每种模式都从自己的四-peer scope 计算目标，并统一使用“结论先行”的三行已就绪 Edge 右格。直接 waiting/stale 判定仍保持两行；精确 Ranking 的 wait 使用三行，以便把 Type 父桶来源与进度写清。`Adaptive` 下陈旧的 `Signal Type` 或 `Grade` 行显示 `n=18 · eff 3.7<5⏳` 且没有质量结论；`Fixed (Legacy)` 保留旧的 `n=28 · stale` 行为。Ranking 继续隐藏有效权重低于 5 的桶。
 
+### 数据窗口数值
+
+只读 plot 的读取方——图表的数据窗口（Data Window），或 TradingView MCP 的 `run-pine-indicator` 等工具——拿得到 plot 数值，拿不到仪表盘表格、标签和警报文字。v7.8 把四个已有数值以**仅数据窗口的 plot** 暴露。它们不在图上画任何东西，不能在 Style 页编辑，并追加在全部既有 plot 之后，因此原有 plot 的编号和顺序不变。
+
+| 数据窗口标题 | 数值 | 编码 |
+|--------------|------|------|
+| `RSI Z-Score / RSI Z值` | 警报里的 `Z:`，即仪表盘 `RSI Position` 的 Z（`rsi_zscore`） | 未取整的 σ |
+| `Buy Setup Score A=4…D=1 / 买侧形态评分` | 买侧 setup score 档位（`buy_quality_grade`） | `A=4`、`B=3`、`C=2`、`D=1`；无档位时为 `na` |
+| `Sell Setup Score A=4…D=1 / 卖侧形态评分` | 卖侧 setup score 档位（`sell_quality_grade`） | `A=4`、`B=3`、`C=2`、`D=1`；无档位时为 `na` |
+| `Z≈Percentile / Z值近似百分位` | 警报里的 `≈P`（`f_zscore_to_percentile(rsi_zscore)`） | 分段正态近似，0.1–99.9 |
+
+- setup score 数值在**每根 K 线**上计算，表示该 K 线若出现买/卖信号会带的档位。它不是信号标志、不是统计结论，也不是交易许可；信号事件请读信号 plot。生产评分总会落入某一档，实际不会出现 `na`。
+- `Z≈Percentile` 是警报使用的正态近似，不是 `RSI Position` 里的经验 `History` 排名区间。
+- 警报门槛标记（`✓`/`⏳`）**没有**暴露。它只在实时警报消息构造时存在，而统计门槛按信号类型分别判定，没有单一的按方向放行/拦截值可供 plot。
+
 ---
 
 ## 信号与图例
@@ -384,8 +400,8 @@ Score 只汇总当前信号条件，**不是**历史 WR/Avg edge 结论、`PASS`
 ### 消息结构
 
 ```text
-AAPL: 🟢 BUY → 🌟MTF共振 | RSI:25.3 Z:-2.1σ (≈P2) [Score A] ✓
-AAPL: 🔴 SELL → ❄️极端 | RSI:78.5 Z:2.3σ (≈P98) [Score B] ✓
+AAPL: 🟢 BUY → 🌟MTF共振 | RSI:25.3 Z:-2.10σ (≈P2) [Score A] ✓
+AAPL: 🔴 SELL → ❄️极端 | RSI:78.5 Z:2.30σ (≈P98) [Score B] ✓
 ```
 
 - **方向**：`🟢 BUY` / `🔴 SELL`
@@ -396,7 +412,7 @@ AAPL: 🔴 SELL → ❄️极端 | RSI:78.5 Z:2.3σ (≈P98) [Score B] ✓
 开启 `Include Risk Hints in Alerts` 后：
 
 ```text
-AAPL: 🟢 BUY → 🔥极端 ⚡实时背离 | RSI:25.3 Z:-2.1σ (≈P2) [Score A] ✓ | SL:-1.5% TP:+3.0%
+AAPL: 🟢 BUY → 🔥极端 ⚡实时背离 | RSI:25.3 Z:-2.10σ (≈P2) [Score A] ✓ | SL:-1.5% TP:+3.0%
 ```
 
 ### 风险提示
@@ -566,7 +582,7 @@ TradingView 始终显示 `All`、`Long`、`Short` 三列。**按 `Trade Side` �
 
 依次匹配：信号 `event_id` 与时间 → 已提交订单/参考价 → 真实成交时间、价格、数量、费用 → 平仓成交与原因 → 已平仓净结果。漏信号、拒单、延迟、滑点、部分成交与未平仓仓位都应记录，不能静默丢弃。用同一规则按匹配后的已平仓仓位重新计算实盘胜率，不能把指标样本或警报升级次数当成独立交易。
 
-策略报告版订单备注区分 `ENTRY`、`REVERSE`、`RAW EXIT`、`FILTERED EXIT`、`ATR EXIT`（附带方向），以及 `Time Exit`、`Evaluation End`。订单 `alert_message` 以 `ARSI_STRATEGY|v=7.7` 开头，记录方向、信号 K 线/时间、参考收盘价、模式与退出策略等订单事件上下文。这是订单参考记录，**不是最终成交**；模拟成交应取 TradingView 成交警报占位符或导出交易列表，真实成交以经纪商账本为准。
+策略报告版订单备注区分 `ENTRY`、`REVERSE`、`RAW EXIT`、`FILTERED EXIT`、`ATR EXIT`（附带方向），以及 `Time Exit`、`Evaluation End`。订单 `alert_message` 以 `ARSI_STRATEGY|v=7.8` 开头，记录方向、信号 K 线/时间、参考收盘价、模式与退出策略等订单事件上下文。这是订单参考记录，**不是最终成交**；模拟成交应取 TradingView 成交警报占位符或导出交易列表，真实成交以经纪商账本为准。
 
 策略报告版也继承指标的 `alert()` 消息流，包括 `Alert Format = Text | JSON`。这条消息流只描述**生产信号决策**，不会跟随回测版 `Backtest Mode`、`Trade Side`、评估日期或退出动作选择器；它不是订单指令，也不能证明回测版执行了该动作。核对策略动作时，应使用带 `{{strategy.order.alert_message}}` 与相应成交占位符的**订单成交警报**，或 Strategy Tester 交易导出。生产信号警报与策略成交要分别保存。
 

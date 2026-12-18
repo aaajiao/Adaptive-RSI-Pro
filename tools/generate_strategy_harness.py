@@ -81,7 +81,7 @@ ANCHOR_MENTION_RE = re.compile(r"^.*@harness.*$", re.MULTILINE)
 # ────────────────────────────────────────
 
 HARNESS_HEADER = (
-    "// Adaptive RSI Pro v7.7 Strategy Report - confirmed execution, independent exits and net closed-trade results"
+    "// Adaptive RSI Pro v7.8 Strategy Report - confirmed execution, independent exits and net closed-trade results"
 )
 
 INDICATOR_DECLARATION_RE = re.compile(
@@ -214,7 +214,7 @@ harness_forced_exit = harness_action == "Evaluation End" or harness_action == "T
 harness_evaluation_state = not harness_dates_valid ? "INVALID DATES" : harness_training ? "TRAINING" : harness_evaluation_ended ? (strategy.position_size != 0 ? "ENDING · EXIT PENDING" : "ENDED") : not signal_data_ready ? "WARMUP · DATA" : harness_use_date_range ? "EVALUATION" : "ALL LOADED HISTORY"
 
 f_harness_order_message(string _event, string _direction) =>
-    str.format("ARSI_STRATEGY|v=7.7|event={0}|symbol={1}|tf={2}|order_bar={3}|order_time={4}|direction={5}|reference_close={6}|mode={7}|exit_policy={8}", _event, syminfo.tickerid, timeframe.period, bar_index, time_close, _direction, close, harness_backtest_mode, harness_exit_signal_policy)
+    str.format("ARSI_STRATEGY|v=7.8|event={0}|symbol={1}|tf={2}|order_bar={3}|order_time={4}|direction={5}|reference_close={6}|mode={7}|exit_policy={8}", _event, syminfo.tickerid, timeframe.period, bar_index, time_close, _direction, close, harness_backtest_mode, harness_exit_signal_policy)
 
 // Raw Baseline ignores the production stats gate. Keep its requested bucket and
 // target, but omit pass/fail marks so descriptive evidence cannot look like a rule.
@@ -229,9 +229,9 @@ f_harness_raw_stats_readout(SignalStats _stats, bool _is_buy, int _target) =>
         [_has_enough, _edge_mode, _payoff_active, _wr_pass, _payoff_pass, _quality_ok, _adj_wr, _payoff_edge] = f_stats_gate_paths(_stats, _is_buy, _target)
         if _edge_mode
             _wr_edge = _adj_wr - f_stats_baseline_rate(_is_buy)
-            str.format("RAW · GATE IGNORED\\nWR edge {0,number,+#.2;-#.2}pp\\nAvg edge {1,number,+#.2;-#.2}%", _wr_edge, _payoff_edge)
+            str.format("RAW · GATE IGNORED\\nWR edge {0,number,+0.00;-0.00}pp\\nAvg edge {1,number,+0.00;-0.00}%", _wr_edge, _payoff_edge)
         else
-            str.format("RAW · GATE IGNORED\\nWR {0,number,#.2}% · no gate", _adj_wr)
+            str.format("RAW · GATE IGNORED\\nWR {0,number,0.00}% · no gate", _adj_wr)
 
 f_harness_gate_snapshot() =>
     string _source = "Idle"
@@ -345,11 +345,11 @@ HARNESS_DASHBOARD_ROWS = """            harness_side_display = harness_trade_sid
             // visible and is excluded from the closed-trade win-rate denominator.
             // 已平仓指标已含配置佣金，不能再次扣费；未平仓盈亏另列，不充当胜率样本。
             harness_closed_n = strategy.closedtrades
-            harness_wr_text = harness_closed_n > 0 ? str.format("{0,number,#.1}%", strategy.wintrades * 100.0 / harness_closed_n) : "—"
-            harness_pf_text = strategy.grossloss > 0 ? str.format("{0,number,#.2}", strategy.grossprofit / strategy.grossloss) : strategy.grossprofit > 0 ? "∞" : "—"
-            harness_avg_text = harness_closed_n > 0 ? str.format("{0,number,+#.2;-#.2}", strategy.netprofit / harness_closed_n) : "—"
+            harness_wr_text = harness_closed_n > 0 ? str.format("{0,number,0.0}%", strategy.wintrades * 100.0 / harness_closed_n) : "—"
+            harness_pf_text = strategy.grossloss > 0 ? str.format("{0,number,0.00}", strategy.grossprofit / strategy.grossloss) : strategy.grossprofit > 0 ? "∞" : "—"
+            harness_avg_text = harness_closed_n > 0 ? str.format("{0,number,+0.00;-0.00}", strategy.netprofit / harness_closed_n) : "—"
             harness_open_bars = strategy.opentrades > 0 ? bar_index - strategy.opentrades.entry_bar_index(strategy.opentrades - 1) + 1 : 0
-            harness_result_text = str.format("WR {0} · {1} closed\\nPF {2} · Avg {3} {4}\\nOpen {5,number,+#.2;-#.2} {4} · {6} bars", harness_wr_text, harness_closed_n, harness_pf_text, harness_avg_text, strategy.account_currency, strategy.openprofit, harness_open_bars)
+            harness_result_text = str.format("WR {0} · {1} closed\\nPF {2} · Avg {3} {4}\\nOpen {5,number,+0.00;-0.00} {4} · {6} bars", harness_wr_text, harness_closed_n, harness_pf_text, harness_avg_text, strategy.account_currency, strategy.openprofit, harness_open_bars)
             table.cell(dashboard, 0, row, "Trade Results\\nSIMULATED · NET\\n" + harness_evaluation_state, text_color=color.gray, text_size=txt_size_body)
             table.cell(dashboard, 1, row, harness_result_text, text_color=color.white, text_size=txt_size_body)
             row += 1
