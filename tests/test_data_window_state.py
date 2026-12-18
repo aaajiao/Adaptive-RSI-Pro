@@ -35,6 +35,15 @@ DATA_WINDOW_PLOTS = [
     ("f_grade_score_value(buy_quality_grade)", "Buy Setup Score A=4…D=1 / 买侧形态评分"),
     ("f_grade_score_value(sell_quality_grade)", "Sell Setup Score A=4…D=1 / 卖侧形态评分"),
     ("f_zscore_to_percentile(rsi_zscore)", "Z≈Percentile / Z值近似百分位"),
+    (
+        "signal_event_active ? signal_event_direction * signal_event_kind : 0",
+        "Signal Event ±1…±5 / 当前信号类型",
+    ),
+    (
+        "not signal_event_active ? na : current_is_hidden ? -1 : signal_has_gate_verdict ? "
+        "(signal_event_insufficient ? 1 : signal_event_filter_pass ? 2 : 0) : na",
+        "Signal Gate 2=✓ 1=⏳ 0=✗ -1=🚫 / 信号门槛",
+    ),
 ]
 
 NUMBER_FORMAT_RE = re.compile(r"\{\d+,number,([^}]+)\}")
@@ -135,7 +144,7 @@ class DataWindowPlotTest(unittest.TestCase):
     def test_output_budget_stays_within_pine_limit(self):
         kinds = [kind for _, kind in output_calls(SOURCE)]
         self.assertTrue(set(kinds) <= BUDGET_CALLS, set(kinds) - BUDGET_CALLS)
-        self.assertEqual(len(kinds), 45)  # 16 plot + 18 plotshape + 2 bgcolor + 6 fill + 3 hline
+        self.assertEqual(len(kinds), 47)  # 18 plot + 18 plotshape + 2 bgcolor + 6 fill + 3 hline
         self.assertLessEqual(len(kinds), PINE_PLOT_LIMIT)
 
     def test_harness_carries_the_same_plots_before_strategy_execution(self):
@@ -157,6 +166,62 @@ class DataWindowPlotTest(unittest.TestCase):
         for grade, value in expected.items():
             result = eval(expression, {"__builtins__": {}}, {"_grade": grade, "na": None})
             self.assertEqual(result, value, grade)
+
+    def test_signal_event_direction_is_signed_unit_when_active(self):
+        self.assertIn("bool signal_event_active = signal_event_kind > 0", SOURCE)
+        body = re.search(r"(?ms)^int signal_event_direction = switch\n(.*?)\n\n", SOURCE).group(1)
+        arms = [line.strip() for line in body.splitlines()]
+        self.assertEqual(arms[-1], "=> 0")
+        kinds = []
+        for arm in arms[:-1]:
+            match = re.fullmatch(r"signal_event_kind == (\d) => .+ \? 1 : -1", arm)
+            self.assertIsNotNone(match, arm)
+            kinds.append(int(match.group(1)))
+        self.assertEqual(kinds, [1, 2, 3, 4, 5])
+
+    def test_signal_plots_encode_the_dashboard_mark_priority(self):
+        event_expr = pine_ternary_to_python(DATA_WINDOW_PLOTS[4][0])
+        for active, direction, kind, expected in [
+            (False, 0, 0, 0), (True, 1, 1, 1), (True, -1, 3, -3), (True, 1, 5, 5), (True, -1, 5, -5),
+        ]:
+            value = eval(event_expr, {"__builtins__": {}}, {
+                "signal_event_active": active, "signal_event_direction": direction, "signal_event_kind": kind,
+            })
+            self.assertEqual(value, expected)
+
+        gate = DATA_WINDOW_PLOTS[5][0].replace("not signal_event_active", "(not signal_event_active)")
+        gate = gate.replace("(signal_event_insufficient ? 1 : signal_event_filter_pass ? 2 : 0)", "INNER")
+        inner = pine_ternary_to_python("signal_event_insufficient ? 1 : signal_event_filter_pass ? 2 : 0")
+        gate_expr = pine_ternary_to_python(gate).replace("INNER", inner)
+
+        def mark(active, hidden, verdict, insufficient, passed):
+            # Mirrors signal_mark_text priority: hidden, then ⏳, ✓, ✗; else no mark.
+            if not active:
+                return None
+            if hidden:
+                return -1
+            if verdict:
+                return 1 if insufficient else 2 if passed else 0
+            return None
+
+        for active in (False, True):
+            for hidden in (False, True):
+                for verdict in (False, True):
+                    for insufficient in (False, True):
+                        for passed in (False, True):
+                            value = eval(gate_expr, {"__builtins__": {}}, {
+                                "signal_event_active": active, "current_is_hidden": hidden,
+                                "signal_has_gate_verdict": verdict, "signal_event_insufficient": insufficient,
+                                "signal_event_filter_pass": passed, "na": None,
+                            })
+                            self.assertEqual(value, mark(active, hidden, verdict, insufficient, passed))
+
+    def test_gate_plot_follows_signal_mark_text_conditions(self):
+        mark = re.search(r"(?m)^signal_mark_text = (.+)$", SOURCE).group(1)
+        self.assertTrue(mark.startswith("current_is_hidden ? signal_hidden_text : "))
+        self.assertIn('(signal_event_insufficient ? "⏳" : signal_event_filter_pass ? "✓" : "✗")', mark)
+        verdict = re.search(r"(?m)^signal_has_gate_verdict = (.+)$", SOURCE).group(1)
+        self.assertIn(verdict + " ? (signal_event_insufficient", mark)
 
     def test_grade_values_cover_every_production_grade(self):
         grades = re.findall(r'"([A-D])"', function_body("f_quality_grade"))

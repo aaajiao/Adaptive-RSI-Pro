@@ -298,7 +298,7 @@ The summary describes only the loaded historical buckets that met those conditio
 
 ### Data Window values
 
-Plot-only readers — the chart's Data Window, or tools such as the TradingView MCP `run-pine-indicator` call — receive plot values but not the dashboard table, labels, or alert text. v7.8 exposes four existing numbers as **data-window-only plots**. They draw nothing on the chart, cannot be edited in the Style tab, and are appended after every earlier plot, so existing plot IDs and their order are unchanged.
+Plot-only readers — the chart's Data Window, or tools such as the TradingView MCP `run-pine-indicator` call — receive plot values but not the dashboard table, labels, or alert text. v7.8 exposes six existing values as **data-window-only plots**. They draw nothing on the chart, cannot be edited in the Style tab, and are appended after every earlier plot, so existing plot IDs and their order are unchanged.
 
 | Data Window title | Value | Encoding |
 |-------------------|-------|----------|
@@ -306,10 +306,12 @@ Plot-only readers — the chart's Data Window, or tools such as the TradingView 
 | `Buy Setup Score A=4…D=1 / 买侧形态评分` | Buy-side setup-score band (`buy_quality_grade`) | `A=4`, `B=3`, `C=2`, `D=1`; `na` without a band |
 | `Sell Setup Score A=4…D=1 / 卖侧形态评分` | Sell-side setup-score band (`sell_quality_grade`) | `A=4`, `B=3`, `C=2`, `D=1`; `na` without a band |
 | `Z≈Percentile / Z值近似百分位` | The alert's `≈P` value (`f_zscore_to_percentile(rsi_zscore)`) | Stepped normal approximation, 0.1–99.9 |
+| `Signal Event ±1…±5 / 当前信号类型` | The dashboard `Signal` row's selected event | `+` buy / `−` sell × `1` MTF, `2` DIV (divergence + extreme), `3` EXT, `4` NORM, `5` pure divergence; `0` no event |
+| `Signal Gate 2=✓ 1=⏳ 0=✗ -1=🚫 / 信号门槛` | The `Signal` row's mark, same priority as the panel | `-1` hidden (`🚫`), else `1` `⏳`, `2` `✓`, `0` `✗`; `na` with no event or no gate verdict (pure divergence, stats/filter off) |
 
-- The setup-score values are evaluated on **every bar** as the band a buy or sell signal would carry on that bar. They are not a signal flag, a stats verdict, or permission to trade; read events from the signal plots. The production score always resolves to a band, so `na` does not occur in practice.
+- The setup-score values exist on **every bar** (including warmup, where they read `D=1`) as the band a buy or sell signal would carry on that bar. Read them together with `Signal Event`: they describe the event only on bars where that value is non-zero in the same direction. They are not a stats verdict or permission to trade. The production score always resolves to a band, so `na` does not occur in practice.
 - `Z≈Percentile` is the normal-curve approximation used by alerts, not the empirical `History` rank interval shown in `RSI Position`.
-- The alert's gate mark (`✓`/`⏳`) is **not** exposed. It exists only while a realtime alert message is built, and the stats gate is evaluated per signal type, so there is no single per-direction allow/block value to plot.
+- `Signal Event` and `Signal Gate` encode the dashboard's single selected event, not the alert stream. A hidden or blocked candidate is `-1` or `0` there and sends no alert; an alert's suffix corresponds to `2` (`✓`) or `1` (`⏳`).
 
 ---
 

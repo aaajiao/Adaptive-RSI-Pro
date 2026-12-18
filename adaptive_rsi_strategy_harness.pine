@@ -2210,6 +2210,13 @@ plot(f_grade_score_value(buy_quality_grade), title="Buy Setup Score A=4…D=1 / 
 plot(f_grade_score_value(sell_quality_grade), title="Sell Setup Score A=4…D=1 / 卖侧形态评分", display=display.data_window, editable=false)
 plot(f_zscore_to_percentile(rsi_zscore), title="Z≈Percentile / Z值近似百分位", display=display.data_window, editable=false)
 
+// Dashboard Signal row, encoded from its existing state (same priority as signal_mark_text).
+// 面板 Signal 行的已有状态编码，优先级与 signal_mark_text 一致。
+// Event: +1…+5 buy / −1…−5 sell (1 MTF, 2 DIV, 3 EXT, 4 NORM, 5 pure DIV), 0 none.
+// Gate: 2=✓ 1=⏳ 0=✗ −1=🚫 hidden; na without an event or without a gate verdict.
+plot(signal_event_active ? signal_event_direction * signal_event_kind : 0, title="Signal Event ±1…±5 / 当前信号类型", display=display.data_window, editable=false)
+plot(not signal_event_active ? na : current_is_hidden ? -1 : signal_has_gate_verdict ? (signal_event_insufficient ? 1 : signal_event_filter_pass ? 2 : 0) : na, title="Signal Gate 2=✓ 1=⏳ 0=✗ -1=🚫 / 信号门槛", display=display.data_window, editable=false)
+
 // ────────────────────────────────────────
 // STRATEGY REPORT EXECUTION
 // ────────────────────────────────────────

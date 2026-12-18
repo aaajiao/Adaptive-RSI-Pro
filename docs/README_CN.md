@@ -297,7 +297,7 @@ Edge Summary     BUY + SELL: no supported edge
 
 ### 数据窗口数值
 
-只读 plot 的读取方——图表的数据窗口（Data Window），或 TradingView MCP 的 `run-pine-indicator` 等工具——拿得到 plot 数值，拿不到仪表盘表格、标签和警报文字。v7.8 把四个已有数值以**仅数据窗口的 plot** 暴露。它们不在图上画任何东西，不能在 Style 页编辑，并追加在全部既有 plot 之后，因此原有 plot 的编号和顺序不变。
+只读 plot 的读取方——图表的数据窗口（Data Window），或 TradingView MCP 的 `run-pine-indicator` 等工具——拿得到 plot 数值，拿不到仪表盘表格、标签和警报文字。v7.8 把六个已有数值以**仅数据窗口的 plot** 暴露。它们不在图上画任何东西，不能在 Style 页编辑，并追加在全部既有 plot 之后，因此原有 plot 的编号和顺序不变。
 
 | 数据窗口标题 | 数值 | 编码 |
 |--------------|------|------|
@@ -305,10 +305,12 @@ Edge Summary     BUY + SELL: no supported edge
 | `Buy Setup Score A=4…D=1 / 买侧形态评分` | 买侧 setup score 档位（`buy_quality_grade`） | `A=4`、`B=3`、`C=2`、`D=1`；无档位时为 `na` |
 | `Sell Setup Score A=4…D=1 / 卖侧形态评分` | 卖侧 setup score 档位（`sell_quality_grade`） | `A=4`、`B=3`、`C=2`、`D=1`；无档位时为 `na` |
 | `Z≈Percentile / Z值近似百分位` | 警报里的 `≈P`（`f_zscore_to_percentile(rsi_zscore)`） | 分段正态近似，0.1–99.9 |
+| `Signal Event ±1…±5 / 当前信号类型` | 仪表盘 `Signal` 行选中的事件 | `+` 买 / `−` 卖 × `1` MTF、`2` DIV（背离+极端）、`3` EXT、`4` NORM、`5` 纯背离；`0` 无事件 |
+| `Signal Gate 2=✓ 1=⏳ 0=✗ -1=🚫 / 信号门槛` | `Signal` 行的标记，优先级与面板一致 | `-1` 隐藏（`🚫`），否则 `1` `⏳`、`2` `✓`、`0` `✗`；无事件或无门槛判定（纯背离、统计/过滤关闭）时为 `na` |
 
-- setup score 数值在**每根 K 线**上计算，表示该 K 线若出现买/卖信号会带的档位。它不是信号标志、不是统计结论，也不是交易许可；信号事件请读信号 plot。生产评分总会落入某一档，实际不会出现 `na`。
+- setup score 数值在**每根 K 线**上都有值（预热期显示 `D=1`），表示该 K 线若出现买/卖信号会带的档位。要结合 `Signal Event` 一起读：只有该值在同方向非零的 K 线上，它才描述当前事件。它不是统计结论，也不是交易许可。生产评分总会落入某一档，实际不会出现 `na`。
 - `Z≈Percentile` 是警报使用的正态近似，不是 `RSI Position` 里的经验 `History` 排名区间。
-- 警报门槛标记（`✓`/`⏳`）**没有**暴露。它只在实时警报消息构造时存在，而统计门槛按信号类型分别判定，没有单一的按方向放行/拦截值可供 plot。
+- `Signal Event` 与 `Signal Gate` 编码的是仪表盘选中的单一事件，不是警报流。被隐藏或拦截的候选在这里是 `-1` 或 `0`，不会发警报；警报后缀对应 `2`（`✓`）或 `1`（`⏳`）。
 
 ---
 

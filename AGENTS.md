@@ -56,15 +56,18 @@ v7.8 changes no calculation, signal, alert trigger, input, or existing plot.
   pattern in the indicator, harness and generator.
 - **Data-window plots.** Tables, labels and alert text are invisible to
   plot-only readers such as the TradingView MCP `run-pine-indicator` tool.
-  Four `display=display.data_window, editable=false` plots are appended after
+  Six `display=display.data_window, editable=false` plots are appended after
   every earlier output call: `rsi_zscore`, buy/sell setup-score bands via
   `f_grade_score_value()` (`A=4 B=3 C=2 D=1`, else `na`; distinct from the
-  index→letter `f_grade_value()`), and `f_zscore_to_percentile(rsi_zscore)`.
-  New readable state goes after them too, so existing plot ids never move.
-  The alert `✓`/`⏳` mark is not plotted: it is local to realtime alert
-  construction and the gate has no single per-direction global value.
+  index→letter `f_grade_value()`; present on every bar), and
+  `f_zscore_to_percentile(rsi_zscore)`, then the dashboard Signal row:
+  `Signal Event` = `signal_event_direction * signal_event_kind` (±1…±5, 0
+  none) and `Signal Gate` with `signal_mark_text` priority (`-1` hidden,
+  `1` ⏳, `2` ✓, `0` ✗, `na` without event or verdict). They only encode
+  existing state; add no new conditions. New readable state goes after them
+  too, so existing plot ids never move.
 - **Plot budget.** Output calls: 12 `plot` + 18 `plotshape` + 2 `bgcolor` +
-  6 `fill` = 38 before v7.8, 42 after (45 counting the 3 `hline`s as a
+  6 `fill` = 38 before v7.8, 44 after (47 counting the 3 `hline`s as a
   conservative bound); all colors are input/const so each costs one. The
   Pine limit is 64.
 
