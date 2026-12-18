@@ -116,6 +116,12 @@ class NumberFormatTest(unittest.TestCase):
         self.assertIn('str.tostring(rsi, "0.0")', SOURCE)
 
 
+class ScriptTitleTest(unittest.TestCase):
+    def test_chart_titles_follow_alert_version(self):
+        version = re.search(r'^SCRIPT_VERSION = "([^"]+)"', SOURCE, re.MULTILINE).group(1)
+        self.assertIn(f'indicator("Adaptive RSI Pro v{version}", shorttitle="ARSI v{version}",', SOURCE)
+
+
 class DataWindowPlotTest(unittest.TestCase):
     def test_new_plots_exist_in_order_as_data_window_only(self):
         positions = []

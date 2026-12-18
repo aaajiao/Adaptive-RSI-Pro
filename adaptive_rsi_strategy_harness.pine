@@ -9,7 +9,7 @@
 // ─────────────────────────────────────────
 
 //@version=6
-strategy("Adaptive RSI Pro Strategy Report", shorttitle="ARSI Pro STRAT", overlay=false, precision=2, max_lines_count=100, max_labels_count=100, max_bars_back=4500, pyramiding=0, commission_type=strategy.commission.percent, commission_value=0.05, slippage=2, calc_on_every_tick=false, calc_on_order_fills=false, process_orders_on_close=false)
+strategy("Adaptive RSI Pro v7.8 Strategy Report", shorttitle="ARSI v7.8 STRAT", overlay=false, precision=2, max_lines_count=100, max_labels_count=100, max_bars_back=4500, pyramiding=0, commission_type=strategy.commission.percent, commission_value=0.05, slippage=2, calc_on_every_tick=false, calc_on_order_fills=false, process_orders_on_close=false)
 
 SCRIPT_VERSION = "7.8"
 // This is a budget of LOWER-TIMEFRAME bars, not chart bars.

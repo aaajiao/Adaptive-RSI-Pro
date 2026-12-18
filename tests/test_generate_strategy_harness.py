@@ -370,7 +370,7 @@ class GenerationContentTest(unittest.TestCase):
         self.assertTrue(self.generated.startswith(gen.HARNESS_HEADER + "\n"))
 
     def test_declaration_is_strategy(self) -> None:
-        self.assertIn('\nstrategy("Adaptive RSI Pro Strategy Report", shorttitle="ARSI Pro STRAT", ', self.generated)
+        self.assertIn('\nstrategy("Adaptive RSI Pro v7.8 Strategy Report", shorttitle="ARSI v7.8 STRAT", ', self.generated)
         self.assertNotRegex(self.generated, r"(?m)^indicator\(")
 
     def test_execution_block_appended_once(self) -> None:

@@ -9,7 +9,7 @@
 // ─────────────────────────────────────────
 
 //@version=6
-indicator("Adaptive RSI Pro", shorttitle="ARSI Pro", overlay=false, precision=2, max_lines_count=100, max_labels_count=100, max_bars_back=4500)
+indicator("Adaptive RSI Pro v7.8", shorttitle="ARSI v7.8", overlay=false, precision=2, max_lines_count=100, max_labels_count=100, max_bars_back=4500)
 
 SCRIPT_VERSION = "7.8"
 // This is a budget of LOWER-TIMEFRAME bars, not chart bars.
