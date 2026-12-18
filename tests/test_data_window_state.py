@@ -116,6 +116,14 @@ class NumberFormatTest(unittest.TestCase):
         self.assertIn('str.tostring(rsi, "0.0")', SOURCE)
 
 
+class ScriptDefaultsTest(unittest.TestCase):
+    def test_bar_close_and_half_life_defaults(self):
+        for name, script in (("indicator", SOURCE), ("strategy", HARNESS)):
+            with self.subTest(script=name):
+                self.assertRegex(script, r"(?m)^alert_on_close = input\.bool\(true,")
+                self.assertRegex(script, r"(?m)^stats_half_life_bars = input\.int\(2500,")
+
+
 class ScriptTitleTest(unittest.TestCase):
     def test_chart_titles_follow_alert_version(self):
         version = re.search(r'^SCRIPT_VERSION = "([^"]+)"', SOURCE, re.MULTILINE).group(1)

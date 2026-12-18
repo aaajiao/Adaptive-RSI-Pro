@@ -2,7 +2,7 @@
 
 > Guidelines for AI agents working on this TradingView Pine Script v6 project.
 
-**Updated**: 2026-12-18 | **Version**: v7.8 | **Branch**: main
+**Updated**: 2026-12-18 | **Version**: v7.8.1 | **Branch**: main
 
 ## Quick Reference
 
@@ -44,6 +44,10 @@ RSI_stock/
 ## Current Architecture
 
 ### Production indicator
+
+#### v7.8.1 defaults
+
+`Alert on Bar Close` stays on. `Stats Half-Life Bars` defaults to 2500 in the indicator and generated strategy. The decay formula and zero override are unchanged.
 
 #### v7.8 readable state (display only)
 
@@ -396,7 +400,7 @@ display-only availability handling, and claims of full legacy stream parity.
   `Strategy Stats`. Time/date exits name the real exit action. Entry snapshots
   retain the requested-versus-resolved evidence contracts described below.
 - Order comments distinguish ENTRY, REVERSE, RAW EXIT, FILTERED EXIT, ATR EXIT,
-  Time Exit, Evaluation End. Order `alert_message` begins `ARSI_STRATEGY|v=7.8` and
+  Time Exit, Evaluation End. Order `alert_message` begins `ARSI_STRATEGY|v=7.8.1` and
   includes event/symbol/TF/order bar/time/direction/reference close/mode/exit
   policy. This is an order reference, not a fill; actual fill price/time must
   come from order-fill placeholders, exported emulator trades or broker data.

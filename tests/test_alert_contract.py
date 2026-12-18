@@ -158,7 +158,7 @@ class AlertDeliveryTests(unittest.TestCase):
 class AlertSnapshotTests(unittest.TestCase):
     def setUp(self):
         self.context = {
-            "SCRIPT_VERSION": "7.8", "syminfo": SimpleNamespace(tickerid='TEST:A"\\B'),
+            "SCRIPT_VERSION": "7.8.1", "syminfo": SimpleNamespace(tickerid='TEST:A"\\B'),
             "timeframe": SimpleNamespace(period="240"), "time": 1788566400000,
             "time_close": 1788580800000, "timenow": 1788580800123, "close": 123.25,
             "barstate": SimpleNamespace(isconfirmed=True), "signal_data_ready": True,

@@ -81,7 +81,7 @@ ANCHOR_MENTION_RE = re.compile(r"^.*@harness.*$", re.MULTILINE)
 # ────────────────────────────────────────
 
 HARNESS_HEADER = (
-    "// Adaptive RSI Pro v7.8 Strategy Report - confirmed execution, independent exits and net closed-trade results"
+    "// Adaptive RSI Pro v7.8.1 Strategy Report - confirmed execution, independent exits and net closed-trade results"
 )
 
 INDICATOR_DECLARATION_RE = re.compile(
@@ -214,7 +214,7 @@ harness_forced_exit = harness_action == "Evaluation End" or harness_action == "T
 harness_evaluation_state = not harness_dates_valid ? "INVALID DATES" : harness_training ? "TRAINING" : harness_evaluation_ended ? (strategy.position_size != 0 ? "ENDING · EXIT PENDING" : "ENDED") : not signal_data_ready ? "WARMUP · DATA" : harness_use_date_range ? "EVALUATION" : "ALL LOADED HISTORY"
 
 f_harness_order_message(string _event, string _direction) =>
-    str.format("ARSI_STRATEGY|v=7.8|event={0}|symbol={1}|tf={2}|order_bar={3}|order_time={4}|direction={5}|reference_close={6}|mode={7}|exit_policy={8}", _event, syminfo.tickerid, timeframe.period, bar_index, time_close, _direction, close, harness_backtest_mode, harness_exit_signal_policy)
+    str.format("ARSI_STRATEGY|v=7.8.1|event={0}|symbol={1}|tf={2}|order_bar={3}|order_time={4}|direction={5}|reference_close={6}|mode={7}|exit_policy={8}", _event, syminfo.tickerid, timeframe.period, bar_index, time_close, _direction, close, harness_backtest_mode, harness_exit_signal_policy)
 
 // Raw Baseline ignores the production stats gate. Keep its requested bucket and
 // target, but omit pass/fail marks so descriptive evidence cannot look like a rule.

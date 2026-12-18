@@ -7,7 +7,7 @@
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Pine Script Lint](https://github.com/aaajiao/Adaptive-RSI-Pro/actions/workflows/pine-lint.yml/badge.svg)](https://github.com/aaajiao/Adaptive-RSI-Pro/actions/workflows/pine-lint.yml)
 
-**Pine Script v6** | **v7.8**
+**Pine Script v6** | **v7.8.1**
 
 一个把超买/超卖阈值适配到每只资产自身统计分布的 RSI：给每个信号打分，跟踪它们在已加载历史中的表现，再按可配置的样本与质量规则门控警报。
 
@@ -469,7 +469,7 @@ v7.7 改变数据资格、背离趋势保护、默认证据策略和警报投递
 
 **收益优势。** 收益侧比较为 `收益优势 = weight ×（桶平均前瞻结果 − 方向基准平均结果）`，收缩权重与调整胜率相同，也沿用“终身样本数不足 5 不报告数值”的规则。减去方向基准可扣除无条件漂移；收缩把小样本或陈旧估计拉向 0。
 
-**时间衰减。** `Stats Half-Life Bars`（默认 1500，`0` = 关闭）让样本权重随时间指数衰减。1500 根 K 线在股票日线上约 6 个交易年，在连续交易的 4 小时图上为 250 天。日历覆盖取决于标的与交易时段，不保证覆盖完整市场周期。衰减影响**有效**样本数，进而影响收缩权重；终身计数和目标都不衰减。`Adaptive` 另要求有效 `n ≥ 5`，所以一个桶不能只靠很久以前积累过足够观测就继续发布结论。
+**时间衰减。** `Stats Half-Life Bars`（默认 2500，`0` = 关闭）让样本权重随时间指数衰减。每过 2500 根 K 线，样本权重减半。按股票日线算，约为 10 个交易年。日历覆盖取决于标的与交易时段，不保证覆盖完整市场周期。衰减影响**有效**样本数，进而影响收缩权重；终身计数和目标都不衰减。`Adaptive` 另要求有效 `n ≥ 5`，所以一个桶不能只靠很久以前积累过足够观测就继续发布结论。
 
 **独立采样。** `Independent Samples`（默认开）让每个桶在记录一个样本后至少等 `Forward Bars` 根 K 线再记录下一个，避免前瞻收益窗口重叠虚增样本数。关闭恢复旧版重叠采样，并启用 Adaptive overlap guard：动态目标全部回到完整 `Evidence Reference` B。
 
@@ -584,7 +584,7 @@ TradingView 始终显示 `All`、`Long`、`Short` 三列。**按 `Trade Side` �
 
 依次匹配：信号 `event_id` 与时间 → 已提交订单/参考价 → 真实成交时间、价格、数量、费用 → 平仓成交与原因 → 已平仓净结果。漏信号、拒单、延迟、滑点、部分成交与未平仓仓位都应记录，不能静默丢弃。用同一规则按匹配后的已平仓仓位重新计算实盘胜率，不能把指标样本或警报升级次数当成独立交易。
 
-策略报告版订单备注区分 `ENTRY`、`REVERSE`、`RAW EXIT`、`FILTERED EXIT`、`ATR EXIT`（附带方向），以及 `Time Exit`、`Evaluation End`。订单 `alert_message` 以 `ARSI_STRATEGY|v=7.8` 开头，记录方向、信号 K 线/时间、参考收盘价、模式与退出策略等订单事件上下文。这是订单参考记录，**不是最终成交**；模拟成交应取 TradingView 成交警报占位符或导出交易列表，真实成交以经纪商账本为准。
+策略报告版订单备注区分 `ENTRY`、`REVERSE`、`RAW EXIT`、`FILTERED EXIT`、`ATR EXIT`（附带方向），以及 `Time Exit`、`Evaluation End`。订单 `alert_message` 以 `ARSI_STRATEGY|v=7.8.1` 开头，记录方向、信号 K 线/时间、参考收盘价、模式与退出策略等订单事件上下文。这是订单参考记录，**不是最终成交**；模拟成交应取 TradingView 成交警报占位符或导出交易列表，真实成交以经纪商账本为准。
 
 策略报告版也继承指标的 `alert()` 消息流，包括 `Alert Format = Text | JSON`。这条消息流只描述**生产信号决策**，不会跟随回测版 `Backtest Mode`、`Trade Side`、评估日期或退出动作选择器；它不是订单指令，也不能证明回测版执行了该动作。核对策略动作时，应使用带 `{{strategy.order.alert_message}}` 与相应成交占位符的**订单成交警报**，或 Strategy Tester 交易导出。生产信号警报与策略成交要分别保存。
 

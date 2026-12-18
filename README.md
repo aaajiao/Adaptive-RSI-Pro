@@ -7,7 +7,7 @@
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Pine Script Lint](https://github.com/aaajiao/Adaptive-RSI-Pro/actions/workflows/pine-lint.yml/badge.svg)](https://github.com/aaajiao/Adaptive-RSI-Pro/actions/workflows/pine-lint.yml)
 
-**Pine Script v6** | **v7.8**
+**Pine Script v6** | **v7.8.1**
 
 An RSI that adapts its overbought/oversold thresholds to each asset's own statistics, scores every signal, tracks how those signals performed in loaded history, and gates alerts with configurable sample and quality rules.
 
@@ -470,7 +470,7 @@ The statistics turn each signal bucket's loaded history into a configurable filt
 
 **Payoff edge.** The return-side comparison is `payoff edge = weight × (bucket average forward result − direction baseline average result)`, with the same shrinkage weight and the same "no value below 5 lifetime samples" rule. Subtracting the direction baseline removes unconditional drift; shrinkage pulls small or stale estimates toward zero.
 
-**Time decay.** `Stats Half-Life Bars` (default 1500, `0` = off) exponentially fades sample weight with age — 1500 bars is roughly 6 trading years on a stock daily chart or 250 days on a continuous 4H chart. Calendar coverage depends on the instrument and session; it does not ensure a full market cycle. Decay affects the *effective* count and therefore shrinkage. Lifetime counts and targets remain undecayed; under `Adaptive`, effective `n ≥ 5` is an additional freshness requirement, so an old bucket cannot issue a verdict solely because it once accumulated enough observations.
+**Time decay.** `Stats Half-Life Bars` (default 2500, `0` = off) exponentially fades sample weight with age — after 2500 bars, a sample retains half its original weight. This is roughly 10 trading years on a stock daily chart. Calendar coverage depends on the instrument and session; it does not ensure a full market cycle. Decay affects the *effective* count and therefore shrinkage. Lifetime counts and targets remain undecayed; under `Adaptive`, effective `n ≥ 5` is an additional freshness requirement, so an old bucket cannot issue a verdict solely because it once accumulated enough observations.
 
 **Independent sampling.** `Independent Samples` (default on) makes each bucket wait at least `Forward Bars` between recorded samples, so overlapping forward-return windows can't inflate the sample count. Off restores the legacy overlapping behavior and activates the Adaptive overlap guard: dynamic targets return to the full `Evidence Reference` B.
 
@@ -585,7 +585,7 @@ Export the Strategy Tester's trade list and the broker or paper-account fills as
 
 Match records in this order: signal `event_id` and timestamp → submitted order/reference → actual fill time, price, quantity, fees → closing fill and reason → net closed-trade result. Record missed signals, rejected orders, latency, slippage, partial fills, and unclosed positions rather than silently dropping them. Recompute live win rate from matched closed positions under one consistent rule; do not count indicator samples or alert upgrades as independent trades.
 
-Harness order comments identify `ENTRY`, `REVERSE`, `RAW EXIT`, `FILTERED EXIT`, or `ATR EXIT` with a direction, plus `Time Exit` and `Evaluation End`. Its order `alert_message` begins `ARSI_STRATEGY|v=7.8` and carries order-event context, including direction, signal bar/time, reference close, mode, and exit policy. This payload records an order reference, **not the eventual fill**; use TradingView order-fill placeholders or the exported trade list for emulator fills, and the broker ledger for real fills.
+Harness order comments identify `ENTRY`, `REVERSE`, `RAW EXIT`, `FILTERED EXIT`, or `ATR EXIT` with a direction, plus `Time Exit` and `Evaluation End`. Its order `alert_message` begins `ARSI_STRATEGY|v=7.8.1` and carries order-event context, including direction, signal bar/time, reference close, mode, and exit policy. This payload records an order reference, **not the eventual fill**; use TradingView order-fill placeholders or the exported trade list for emulator fills, and the broker ledger for real fills.
 
 The harness also inherits the indicator's `alert()` stream, including `Alert Format = Text | JSON`. That stream describes **production signal decisions** only: it does not follow harness `Backtest Mode`, `Trade Side`, evaluation dates, or the exit action planner. It is not an order instruction or proof that the harness acted. For strategy actions, use **order-fill alerts** with `{{strategy.order.alert_message}}` plus the appropriate fill placeholders, or the Strategy Tester trade export. Keep production signal alerts and strategy fills as separate records.
 

@@ -1,4 +1,4 @@
-// Adaptive RSI Pro v7.8 - true-decimal readouts + MCP-readable data-window state
+// Adaptive RSI Pro v7.8.1 - 2500-bar default statistics half-life
 // MIT License - https://github.com/aaajiao/Adaptive-RSI-Pro
 //
 // 信号图例 / Signal Legend:
@@ -9,9 +9,9 @@
 // ─────────────────────────────────────────
 
 //@version=6
-indicator("Adaptive RSI Pro v7.8", shorttitle="ARSI v7.8", overlay=false, precision=2, max_lines_count=100, max_labels_count=100, max_bars_back=4500)
+indicator("Adaptive RSI Pro v7.8.1", shorttitle="ARSI v7.8.1", overlay=false, precision=2, max_lines_count=100, max_labels_count=100, max_bars_back=4500)
 
-SCRIPT_VERSION = "7.8"
+SCRIPT_VERSION = "7.8.1"
 // This is a budget of LOWER-TIMEFRAME bars, not chart bars.
 // 小周期K线预算；主图覆盖随周期比例与数据缺口变化。
 MAX_REQUEST_BARS = 100000
@@ -73,7 +73,7 @@ grp_stats = "═══ Signal Statistics / 信号统计 ═══"
 enable_stats = input.bool(true, "Enable Statistics / 启用统计", group=grp_stats)
 stats_mode = input.string("Ranking", "Stats Mode / 统计模式", options=["Signal Type", "Grade", "Ranking"], group=grp_stats, tooltip="Signal Type: 按信号类型统计\nGrade: 按当下形态评分统计（不是历史优势结论）\nRanking: 信号类型 × 形态评分排行榜\n---\nSignal Type: group by signal type\nGrade: group by current setup score, not historical edge\nRanking: signal type × setup score leaderboard")
 stats_forward_bars = input.int(20, "Forward Bars / 前瞻K线数", minval=5, maxval=100, group=grp_stats, tooltip="信号收盘到多少根K线后的收盘计算方向收益；正收益记为成功\n这是固定窗口方向结果，不是含成交价、退出规则和费用的已平仓交易胜率\n---\nMeasures directional return from the signal close to the close this many bars later; positive return counts as success\nThis fixed-horizon outcome is not the win rate of closed trades with actual fills, exits and costs")
-stats_half_life_bars = input.int(1500, "Stats Half-Life Bars / 统计半衰期K线数", minval=0, maxval=20000, step=100, group=grp_stats, tooltip="样本权重按K线间隔指数衰减的半衰期\n1500根K线 ≈ 日线6年 / 4小时图9个月：日线上覆盖完整市场周期，同时淡出旧市场环境的样本\n0 = 关闭衰减（等权累计，旧版行为）\nAdaptive 按动态终身样本目标判断证据量，并另要求有效样本数≥5，避免用过时证据发布结论\n---\nHalf-life in bars for exponential decay of sample weights\n1500 bars ≈ 6 years on 1D / 9 months on 4H: covers a full market cycle on daily charts while fading samples from old regimes\n0 = decay off (equal-weight accumulation, legacy behavior)\nAdaptive uses a dynamic lifetime evidence target and additionally requires effective n >= 5 so stale evidence cannot issue a verdict")
+stats_half_life_bars = input.int(2500, "Stats Half-Life Bars / 统计半衰期K线数", minval=0, maxval=20000, step=100, group=grp_stats, tooltip="样本权重按K线间隔指数衰减的半衰期\n默认2500根K线。每过一个半衰期，样本权重减半；设得越大，旧样本保留的权重越高。\n0 = 关闭衰减（等权累计，旧版行为）\nAdaptive 按动态终身样本目标判断证据量，并另要求有效样本数≥5，避免用过时证据发布结论\n---\nHalf-life in bars for exponential decay of sample weights\nDefault: 2500 bars. Each half-life halves the sample weight. A longer half-life gives older samples more weight.\n0 = decay off (equal-weight accumulation, legacy behavior)\nAdaptive uses a dynamic lifetime evidence target and additionally requires effective n >= 5 so stale evidence cannot issue a verdict")
 stats_independent_samples = input.bool(true, "Independent Samples / 独立采样", group=grp_stats, tooltip="每个统计桶记录一个样本后，至少间隔前瞻K线数才记录下一个\n避免相邻信号的前瞻收益区间重叠而虚增样本数\n关闭 = 旧版重叠采样行为\n---\nEach bucket waits at least Forward Bars between recorded samples\nPrevents overlapping forward-return windows from inflating sample counts\nOff = legacy overlapping behavior")
 enable_stats_filter = input.bool(true, "Enable Stats Filter / 启用统计过滤", group=grp_stats, tooltip="按历史统计门槛过滤信号\n综合样本成熟度、调整胜率及可选收益优势路径\n---\nFilters signals against configured historical-statistics thresholds\nUses sample maturity, adjusted win rate and the optional payoff-edge path")
 stats_min_samples = input.int(20, "Evidence Reference / 证据参考值", minval=5, maxval=50, group=grp_stats, tooltip="Adaptive：这是动态样本目标的参考值。默认20会按同方向、同层级四个桶的实际样本分布生成约8–16的桶目标；结果好坏不会改变目标。关闭 Independent Samples 时，为防重叠样本虚增，目标保护性回到本参考值（默认20）\nFixed (Legacy)：本值就是固定终身样本门槛（默认20）\n本值不是统计验证或未来表现保证\n---\nAdaptive: reference for the dynamic sample target. The default 20 produces bucket targets of about 8–16 from the actual same-direction, same-scope four-bucket sample mix; outcome quality never changes the target. With Independent Samples off, an overlap guard restores the target to this reference (20 by default)\nFixed (Legacy): this value is the fixed lifetime-sample threshold (default 20)\nThis is not statistical validation or a guarantee of future performance")
